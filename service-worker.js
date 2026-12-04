@@ -1,15 +1,13 @@
-
-const CACHE_NAME = "mage-knight-missoes-v1.7-pwa1";
+const CACHE_NAME = "mage-knight-missoes-v1.7-pwa2";
 
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
-// Instalação e cache dos arquivos principais
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -18,23 +16,20 @@ self.addEventListener("install", event => {
   );
 });
 
-// Ativação e limpeza de caches antigos
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys
-          .filter(key =>
-            key.startsWith("mage-knight-missoes-") &&
-            key !== CACHE_NAME
-          )
-          .map(key => caches.delete(key))
+        keys.filter(key =>
+          key.startsWith("mage-knight-missoes-") &&
+          key !== CACHE_NAME
+        )
+        .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );
 });
 
-// Controle das requisições
 self.addEventListener("fetch", event => {
   const request = event.request;
 
@@ -44,8 +39,8 @@ self.addEventListener("fetch", event => {
 
   if (url.origin !== self.location.origin) return;
 
-  // Páginas: busca atualização na internet
-  // e utiliza o cache quando estiver offline
+  // Para páginas, tenta a versão publicada mais recente
+  // e usa o cache se estiver offline.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
@@ -70,7 +65,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // Arquivos locais: prioriza o cache
+  // Para arquivos locais, prioriza o cache.
   event.respondWith(
     caches.match(request).then(cached => {
       const network = fetch(request)
