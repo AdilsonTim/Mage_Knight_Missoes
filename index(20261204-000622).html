@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17120d">
+<meta name="description" content="Central de Missões de Mage Knight — acompanhe missões, heróis, vilas e progresso do cenário.">
+<meta name="application-name" content="Mage Knight — Missões">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mage Knight">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+
+<title>Mage Knight — Missões</title>
+<style>
+:root{--bg:#17120d;--panel:#2a2118;--panel2:#35291e;--text:#f3eadb;--muted:#c9bba8;--gold:#d7ad5a;--green:#6fb47a;--blue:#6f9dcc;--purple:#a788c9;--yellow:#d8bd63;--red:#b86c61}
+*{box-sizing:border-box} body{margin:0;background:radial-gradient(circle at top,#3a2a1c 0,#17120d 55%);color:var(--text);font-family:Georgia,serif;min-height:100vh}
+.app{max-width:700px;margin:auto;padding:14px 14px 36px}
+header{text-align:center;padding:10px 0 14px} h1{margin:0;font-size:27px;letter-spacing:1px} .sub{color:var(--muted);font-size:13px;margin-top:5px}
+.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid #6b5235;border-radius:16px;box-shadow:0 8px 25px #0008;padding:15px;margin:10px 0}
+.progress-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:bold}
+.total{font-size:22px;color:var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.progress{padding:10px;border-radius:11px;background:#17120d;border:1px solid #59452f}
+.pname{font-size:14px;font-weight:bold} .pcount{font-size:20px;margin-top:4px}
+.common .pname{color:var(--green)} .uncommon .pname{color:var(--blue)} .rare .pname{color:var(--purple)} .ultra .pname{color:var(--yellow)}
+button{border:0;border-radius:12px;padding:13px 10px;font-weight:bold;font-size:15px;color:#17120d;background:var(--gold);box-shadow:0 4px 10px #0006;cursor:pointer}
+button:active{transform:translateY(1px)} button.secondary{background:#d7c5aa} button.danger{background:var(--red);color:#fff} button.dark{background:#594735;color:#fff}
+.gen-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.common-btn{background:var(--green)} .uncommon-btn{background:var(--blue)} .rare-btn{background:var(--purple)} .ultra-btn{background:var(--yellow)}
+.mission{display:none} .mission.show{display:block}
+.badge{display:inline-block;padding:6px 11px;border-radius:99px;font-size:13px;font-weight:bold;background:#0007;margin-bottom:8px;letter-spacing:.6px}
+h2{margin:2px 0 7px;font-size:24px} .id{color:var(--gold)} .desc{color:#eadfce;line-height:1.45;font-size:15px}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-top:13px;margin-bottom:4px;font-weight:bold}
+.req,.reward{background:#17120d;border-radius:10px;padding:10px;line-height:1.45;font-size:15px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.city{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.city button{padding:9px 12px}
+.history{display:none} .history.show{display:block}
+.hist-item{padding:8px 0;border-bottom:1px solid #59452f;font-size:14px}
+.hist-item:last-child{border-bottom:0}
+.check-common{color:var(--green);font-weight:bold}
+.check-uncommon{color:var(--blue);font-weight:bold}
+.check-rare{color:var(--purple);font-weight:bold}
+.check-ultra{color:var(--yellow);font-weight:bold}
+.hero-status{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;margin:5px 0;background:#17120d;border-radius:9px}.hero-available{color:#d8c9b6}.hero-blocked{color:#df8a7f}.hero-done{font-weight:bold}
+.player-history-hero{font-size:18px;font-weight:bold;margin:10px 0 5px}
+.player-history-item{padding:8px 10px;margin:5px 0;background:#17120d;border-radius:9px;font-size:14px}
+
+ .ok{color:var(--green)} .fail{color:#df8a7f}
+.small{font-size:12px;color:var(--muted);line-height:1.4}
+select, input{font-family:inherit}
+#heroSelect{width:100%;min-height:44px;padding:10px 36px 10px 12px;border-radius:10px;border:1px solid #6b5235;background:#17120d;color:#f3eadb;font-size:16px;appearance:auto;-webkit-appearance:menulist}
+#heroSelect:focus{outline:2px solid var(--gold);outline-offset:1px}
+
+@media(min-width:560px){.grid{grid-template-columns:repeat(4,1fr)} .gen-grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>⚔️ MAGE KNIGHT</h1>
+  <div class="sub">Central de Missões • Reconhecimento Inicial</div>
+</header>
+
+<section class="card">
+  <div class="progress-title">
+  <span>Progresso do cenário</span>
+  <span>
+    <span class="total" id="total">0/7</span>
+    <button class="dark" style="margin-left:8px;padding:7px 9px;font-size:11px" onclick="togglePlayerHistory()">HISTÓRICO</button>
+    <button class="dark" style="margin-left:5px;padding:7px 9px;font-size:11px" onclick="newGame()">NOVA PARTIDA</button>
+  </span>
+</div>
+  <div class="grid">
+    <div class="progress common"><div class="pname">🟢 Comuns</div><div class="pcount" id="commonCount">0/2</div></div>
+    <div class="progress uncommon"><div class="pname">🔵 Incomuns</div><div class="pcount" id="uncommonCount">0/2</div></div>
+    <div class="progress rare"><div class="pname">🟣 Raras</div><div class="pcount" id="rareCount">0/2</div></div>
+    <div class="progress ultra"><div class="pname">🟡 Ultra rara</div><div class="pcount" id="ultraCount">0/1</div></div>
+  </div>
+</section>
+
+<section class="card city">
+  <div>
+    <strong>🏰 Cidade localizada</strong>
+    <div class="small" id="cityStatus">Ainda não localizada</div>
+  </div>
+  <button class="secondary" id="cityBtn" onclick="toggleCity()">MARCAR</button>
+</section>
+
+<section class="card" id="playersCard">
+  <div class="progress-title"><span>⚔️ Jogadores da partida</span></div>
+  <div class="small" style="margin-bottom:9px">Escolha os 2 heróis desta partida. Somente eles serão usados no controle das vilas.</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+    <div><div class="label" style="margin-top:0">Jogador 1</div>
+      <select id="player1Select" style="width:100%;min-height:44px;padding:10px;border-radius:10px;border:1px solid #6b5235;background:#17120d;color:#f3eadb;font-size:16px"></select>
+    </div>
+    <div><div class="label" style="margin-top:0">Jogador 2</div>
+      <select id="player2Select" style="width:100%;min-height:44px;padding:10px;border-radius:10px;border:1px solid #6b5235;background:#17120d;color:#f3eadb;font-size:16px"></select>
+    </div>
+  </div>
+  <div id="playersWarning" class="small" style="margin-top:8px;color:#df8a7f"></div>
+</section>
+
+<section class="card">
+  <div class="label">Missão por herói e vila</div>
+  <div class="small" style="margin-bottom:9px">
+    Escolha o herói e a vila. O aplicativo bloqueia automaticamente novas missões
+    para esse herói naquela vila depois de uma missão concluída ou falhada.
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+    <div>
+      <div class="label" style="margin-top:0">Herói</div>
+      <select id="heroSelect"></select>
+    </div>
+    <div>
+      <div class="label" style="margin-top:0">Vila</div>
+      <select id="villageSelect"
+        style="width:100%;min-height:44px;padding:10px 36px 10px 12px;border-radius:10px;border:1px solid #6b5235;background:#17120d;color:#f3eadb;font-size:16px;appearance:auto;-webkit-appearance:menulist">
+        <option value="">Selecione a vila</option>
+        <option>Vila do Pântano</option>
+        <option>Vila da Cidade Verde</option>
+        <option>Vila das Minas Brancas</option>
+        <option>Vila da Lagoa</option>
+        <option>Vila da Torre do Deserto</option>
+        <option>Vila das Minas Verdes</option>
+        <option>Vila do Acampamento</option>
+        <option>Vila do Dédalo</option>
+      </select>
+      <div style="display:flex;gap:7px;margin-top:7px">
+        <input id="newVillageInput" type="text" placeholder="Nova vila..."
+          style="flex:1;padding:9px;border-radius:9px;border:1px solid #6b5235;background:#17120d;color:#f3eadb;font-size:14px">
+        <button class="dark" style="padding:8px 10px;font-size:12px" onclick="addVillage()">ADICIONAR</button>
+      </div>
+    </div>
+  </div>
+  <div id="villageWarning" class="small" style="margin-top:9px;color:#df8a7f"></div>
+</section>
+
+<section class="card">
+  <div class="label">Gerar missão</div>
+  <div class="small" style="margin-bottom:9px">Escolha a raridade exigida pelo objetivo do cenário. O aplicativo sorteia uma missão daquela categoria.</div>
+  <div class="gen-grid">
+    <button class="common-btn" onclick="generate('Comum')">🟢 COMUM</button>
+    <button class="uncommon-btn" onclick="generate('Incomum')">🔵 INCOMUM</button>
+    <button class="rare-btn" onclick="generate('Rara')">🟣 RARA</button>
+    <button class="ultra-btn" onclick="generate('Ultra Rara')">🟡 ULTRA RARA</button>
+  </div>
+</section>
+
+<section class="card mission" id="mission">
+  <div class="badge" id="badge"></div>
+  <div id="missionFocus" style="background:#17120d;border:1px solid #6b5235;border-radius:12px;padding:10px;margin:4px 0 12px">
+    <div style="font-size:20px;font-weight:bold" id="missionHeroFocus">⚔️ Herói</div>
+    <div style="font-size:15px;margin-top:3px" id="missionVillageFocus">🏘️ Vila</div>
+  </div>
+  <div class="small" id="missionOwner" style="margin-bottom:6px"></div>
+  <h2><span class="id" id="mid"></span> <span id="mtitle"></span></h2>
+  <div class="desc" id="mdesc"></div>
+  <div class="label">Requisito</div>
+  <div class="req" id="mreq"></div>
+  <div class="label">Recompensa especial</div>
+  <div class="reward" id="mreward"></div>
+  <div class="actions">
+    <button onclick="completeMission()">✓ CONCLUÍDA</button>
+    <button class="danger" onclick="failMission()">✕ FALHOU</button>
+    <button class="dark" style="grid-column:1 / -1" onclick="declineMission()">↩ RECUSAR</button>
+  </div>
+  <div class="small" style="margin-top:8px">
+    Recusar não registra a missão, não conta para o cenário e não bloqueia o herói nesta vila.
+  </div>
+</section>
+
+<section class="card" id="villageStatusCard"><div class="progress-title"><span>🏘️ Situação dos heróis na vila</span></div><div id="villageStatus" class="small">Selecione uma vila para ver a disponibilidade.</div></section>
+
+<section class="card" id="playerHistoryCard" style="display:none">
+  <div class="progress-title"><span>📜 Histórico por herói</span></div>
+  <div id="playerHistory"></div>
+</section>
+
+<section class="card" id="villageMapCard" style="display:none">
+  <div class="progress-title"><span>🏘️ Missões por vila</span></div>
+  <div id="villageMap"></div>
+</section>
+
+<section class="card history" id="historyCard">
+  <div class="progress-title"><span>Últimas missões</span><button class="dark" onclick="clearHistory()">LIMPAR</button></div>
+  <div id="history"></div>
+</section>
+
+<section class="card">
+  <div class="small">
+    <strong>Versão 1.7</strong><br>
+    O aplicativo guarda o progresso neste aparelho e controla qual herói já teve missão em cada vila. A expansão original permite uma missão por jogador em cada vila; completar uma missão coloca um token de escudo na vila.
+  </div>
+</section>
+</div>
+
+<script>
+const MISSIONS = [{"id":1,"title":"Distúrbio Local","description":"Uma gangue de bandidos tem causado problemas nesta vila. O ancião da vila implora para você ficar e lidar com eles.","requirement":"Imediatamente puxe um token de Orc Saqueador aleatório e derrote-o. Falhar em derrotar o inimigo significa falhar na missão.","reward":"Nenhuma. Não ganhe reputação por este token, não é um inimigo irascível.","category":"Comum"},{"id":2,"title":"Mago Renegado","description":"Um mago perigoso estabeleceu-se na velha torre. Sua prática arcana ameaça a paz da terra.","requirement":"Viaje até a Torre de Mago mais próxima e derrote o token de lá. Se já foi derrotado, puxe um aleatório; nesse caso, o inimigo não está fortificado. Se você falhar em derrotar o inimigo, pode tentar novamente em outro turno.","reward":"2 Fama.","category":"Comum"},{"id":3,"title":"Briga na Taverna","description":"A pousada onde você está hospedado é um local popular. Um grupo de lenhadores musculosos acabou de voltar de um dia inteiro de trabalho e estão em um humor festivo. De repente, o lugar se transforma em uma briga de punhos.","requirement":"Imediatamente jogue 4 Bloqueio ou 7 Movimento. Jogar movimento não o moverá.","reward":"2 Fama .","category":"Comum"},{"id":4,"title":"Poço dos Desejos","description":"Você passa por um poço nesta vila e vê algo brilhando lá embaixo. Deve ser um poço dos desejos! Você joga uma moeda e faz um desejo silencioso para aquela coisa única...","requirement":"Uma vez por turno, até que esta missão seja completada, você pode tentar adivinhar o nome da carta do topo do baralho de artefatos e, em seguida, revelar essa carta. Se você adivinhar corretamente, a missão está completa.","reward":"Você ganha o artefato adivinhado.","category":"Comum"},{"id":5,"title":"Monstro","description":"Uma criatura horrível tem raptado crianças da vila. Os habitantes da cidade não aguentam mais! Eles estão organizando uma caça para encontrar a besta e matá-la de uma vez por todas.","requirement":"Recrute imediatamente uma unidade (que possa ser recrutada em uma vila) da oferta de unidades gratuitamente. Em seguida, puxe um token marrom aleatório e derrote-o. Se você não conseguir derrotar o monstro, devolva a unidade para a oferta de unidades.","reward":"Fique com a unidade recrutada.","category":"Comum"},{"id":6,"title":"Fornalha","description":"O ferreiro local tem uma fornalha antiga, mas uma terrível tempestade a apagou. Sem sua fornalha, o ferreiro não pode ganhar a vida. Ele lhe dará uma relíquia mágica se você puder usar sua magia para acender o fogo novamente.","requirement":"Jogue 4 ataque de fogo nesta vila durante um turno.","reward":"Ganhe 1 Artefato.","category":"Comum"},{"id":7,"title":"Curar os Doentes","description":"Uma praga chegou a esta vila. Muitos morreram, muitos mais estão doentes. A mulher sábia da vila precisa de ajuda para curar os moradores. Se você ajudar, ela poderá tratar alguns de seus males permanentes.","requirement":"Jogue 2 Cura nesta vila durante um turno (estes pontos de cura não podem ser adquiridos com influência nesta vila).","reward":"1 Reputação. Procure em seu baralho ou na pilha de descarte por uma carta de Ferimento e devolva essa carta ao baralho de ferimentos.","category":"Comum"},{"id":8,"title":"Prédio em Chamas","description":"O céu da noite pisca enquanto você cavalga para a cidade. Quando você chega, as pessoas estão correndo de um lado para o outro, carregando baldes de água, um prédio está em chamas! De repente, você ouve uma mulher gritar “Meu bebê!”. Hora de alguns atos heróicos emocionantes!","requirement":"Imediatamente jogue 3 Bloqueio de Gelo ou receba 2 ferimentos.","reward":"2 Reputação.","category":"Comum"},{"id":9,"title":"Campo de Verão","description":"Há um belo campo perto da vila. Você passa algum tempo lá, relaxando e aproveitando a paisagem. Seus seguidores agradecem por essa breve pausa em uma aventura normalmente agitada.","requirement":"Jogue 4 Movimento durante um turno.","reward":"Prepare até duas unidades de nível I ou II.","category":"Comum"},{"id":10,"title":"Serraria","description":"A serraria desta vila precisa de uma mão extra, mas é um trabalho árduo. O lenhador promete um bom pagamento se você puder ficar e ajudá-lo com os troncos.","requirement":"Durante um turno, jogue 3 Ataque e 2 Bloqueio.","reward":"2 Fama e 1 cristal de mana verde.","category":"Comum"},{"id":11,"title":"Torneio de Magos","description":"Esta vila está hospedando um torneio para magos! A competição parece difícil, mas você está pronto para o desafio.","requirement":"Imediatamente puxe um token de inimigo roxo aleatório e derrote-o. Você não pode usar suas unidades nesta batalha.","reward":"2 Reputação.","category":"Comum"},{"id":12,"title":"Árvore do Conhecimento","description":"Nesta vila, há um grande carvalho, que os moradores chamam de \"A Árvore do Conhecimento\". Aparentemente, muitos viajantes vêm aqui para meditar sob ela. Você não tem certeza de qual será o benefício, mas vale a pena tentar.","requirement":"Descarte uma carta.","reward":"1 Fama. Compre 8 cartas e depois coloque 8 cartas de volta no topo do seu baralho de compras.","category":"Comum"},{"id":13,"title":"Seguidores Religiosos","description":"Para sua surpresa, esta vila é habitada por um grupo religioso devoto a outro Mage Knight! Se você puder realizar um milagre, conseguirá persuadi-los a adorá-lo em vez disso.","requirement":"Durante um turno, jogue uma magia nesta vila. Ignore o efeito dessa magia.","reward":"1 Fama, 1 Reputação.","category":"Comum"},{"id":14,"title":"Entrega ao Mosteiro","description":"Os monges do mosteiro estão ficando sem vinho novamente. Um fazendeiro se pergunta se você poderia levar algumas caixas com você quando passar pelo mosteiro. Ele tem certeza de que os monges irão recompensá-lo generosamente.","requirement":"Durante um turno, viaje até o mosteiro mais próximo. Se você fizer uma interação lá, ganhe um bônus de influência de 4 durante essa interação.","reward":"1 Fama, 1 Reputação.","category":"Comum"},{"id":15,"title":"Relaxar nas Piscinas","description":"Esta vila de pescadores tem um belo riacho. Você segue o rio para o norte e encontra uma série de piscinas. Suas unidades se alegram com a bela visão! Até você se sente revigorado ao entrar na água cristalina.","requirement":"Descarte imediatamente 2 cartas.","reward":"Você pode preparar imediatamente uma de suas unidades.","category":"Comum"},{"id":16,"title":"Teatro","description":"Há uma nova peça no teatro. Você está no clima para um discurso eloquente e um drama comovente.","requirement":"Descarte imediatamente uma carta.","reward":"1 Fama. A próxima carta que lhe der influência lhe dará 4 influências adicionais.","category":"Comum"},{"id":17,"title":"Navio Mercante","description":"Na pousada local da aldeia, você encontra um velho marinheiro maltrapilho que veio de além-mar. Ele tem vendido suas mercadorias nesta terra, mas agora está ansioso para retornar à sua terra natal. Ele está disposto a deixá-lo fazer a viagem a bordo de seu navio por uma pequena taxa.","requirement":"Pague imediatamente 2 influências ou um cristal de mana azul.","reward":"Uma vez durante o restante do Dia/Noite, você pode passar por um exágono de mar sem gastar pontos de movimento.","category":"Comum"},{"id":18,"title":"Faz-tudo","description":"O estalajadeiro desta aldeia tem muitas tarefas que precisam ser realizadas. Você acha essas tarefas abaixo de você, mas ele promete um pagamento mais do que generoso.","requirement":"Durante um turno, jogue 2 movimentos, 2 ataques, 2 bloqueios e 2 influências.","reward":"Ganhe um cristal de mana de qualquer cor básica e pegue uma carta de ação avançada da oferta.","category":"Comum"},{"id":19,"title":"Destilaria","description":"A destilaria local ficou sem grãos. A mulher responsável está procurando alguém para viajar aos campos de grãos ao redor e colher mais grãos. Ela recompensará você com alguns cristais mágicos.","requirement":"Viaje para os dois espaços de planície mais próximos e depois volte para esta cidade. Você pode fazer isso ao longo de vários turnos.","reward":"Ganhe um cristal de mana branco e um vermelho.","category":"Comum"},{"id":20,"title":"Cabana do Alquimista","description":"Você entra em uma pequena cabana, cheia de tubos de vidro, frascos, alambiques e outros aparelhos alquímicos. Um velho enrugado está curvado sobre um caldeirão fervente. Ele lhe diz que dominou a arte da alquimia de cristais.","requirement":"Durante um turno, pague 2 cristais de qualquer cor (eles podem ser de cores diferentes).","reward":"1 cristal de mana de qualquer cor básica. 1 Fama.","category":"Comum"},{"id":21,"title":"Druidas na Floresta","description":"Na taverna, você ouve um rumor sobre um grupo de druidas na floresta. Este grupo está realizando algum tipo de ritual para aprender habilidades mágicas dos deuses pagãos.","requirement":"Viaje para a Clareira Mágica mais próxima e (como uma ação) jogue 5 influências e um mana. (Isto não é uma interação).","reward":"1 Fama. Ganhe uma magia da oferta de magias da mesma cor do mana gasto.","category":"Comum"},{"id":22,"title":"Concurso Atléticos","description":"Esta aldeia hospeda concursos atléticos recorrentes. Corrida e luta livre parecem ser os esportes mais prestigiosos. Os vencedores recebem prêmios valiosos. Naturalmente, você quer participar.","requirement":"Jogue 7 movimentos nesta aldeia durante um turno. Você pode, em vez disso, jogar 4 ataques e 4 bloqueios para completar esta missão.","reward":"Ganhe 1 artefato.","category":"Comum"},{"id":23,"title":"Concurso de Talentos","description":"Esta aldeia hospeda concursos de talentos recorrentes. Prêmios e recompensas são dados aos melhores cantores, dançarinos, músicos e contadores de histórias. Naturalmente, você quer participar.","requirement":"Jogue 7 influências nesta aldeia durante um turno.","reward":"Ganhe 1 artefato.","category":"Comum"},{"id":24,"title":"Duende","description":"Você encontra um duende a caminho da cidade. Você rapidamente o agarra para ter boa sorte. Ele se agita e diz que, se você o soltar, ele garantirá que você tenha a melhor sorte até o fim do dia.","requirement":"Jogue imediatamente 3 movimentos e 2 ataques.","reward":"Embaralhe duas cartas do seu descarte de volta no seu baralho de compra.","category":"Comum"},{"id":25,"title":"Cabana da Bruxa","description":"Você está procurando um lugar para ficar durante uma noite tempestuosa e vê uma pequena cabana. Você bate na porta, uma senhora idosa abre e o deixa entrar. Ela é obviamente uma bruxa, e você pergunta se há alguma maneira de ela aumentar seu poder. Ela acena lentamente, há uma maneira, uma maneira dolorosa.","requirement":"Tome imediatamente 3 ferimentos.","reward":"Ganhe 1 ficha de Poder.","category":"Comum"},{"id":26,"title":"Vigilante","description":"Esta aldeia montou uma pequena força militar para lidar com forasteiros indesejados. Eles se recusam a deixá-lo entrar na aldeia e são bastante agressivos. Você sente vontade de ensinar uma lição a esses brutamontes.","requirement":"Sorteie um token de inimigo cinza aleatório e derrote-o imediatamente.","reward":"-1 Reputação, 2 Fama.","category":"Comum"},{"id":27,"title":"Tenda de Pavilhão","description":"No campo próximo a esta aldeia há uma tenda de pavilhão. Um velho general vive nessa tenda e ele acolhe sua companhia. Ele tem muitas histórias para contar. Ele foi um grande mestre de guerra quando era mais jovem. Ele lhe conta como inspirar tropas para que lutem por você mesmo nas condições mais difíceis.","requirement":"Não se mova deste espaço durante o próximo turno.","reward":"3 reputações.","category":"Comum"},{"id":28,"title":"Mentor","description":"Finalmente você retorna à sua cidade natal! Este é o lugar onde você cresceu, o lugar que você jurou que um dia deixaria para ver o mundo. Você nunca pensou que sentiria tanta falta dela. Você visita seu antigo mentor. Parece que ele ainda tem algumas coisas para lhe ensinar.","requirement":"Descarte imediatamente 3 cartas.","reward":"Coloque a carta do topo do baralho de Ação Avançada no topo do seu baralho.","category":"Comum"},{"id":29,"title":"Universidade","description":"Esta aldeia tem uma universidade! Muitos sábios estudiosos se reuniram aqui e estão aceitando alunos por uma taxa mínima.","requirement":"Jogue 6 influências nesta aldeia durante um turno.","reward":"Você pode imediatamente coletar até 2 cartas de ação das cartas de Ação Avançada na oferta de unidades.","category":"Comum"},{"id":30,"title":"Mais Missões","description":"Nesta aldeia parece ter muitas coisas acontecendo.","requirement":"Gere aleatoriamente 3 novas missões (começando na tabela de missões comuns), então escolha uma dessas e trate-a como a missão que você aceitou nesta aldeia.","reward":"A recompensa da missão escolhida.","category":"Comum"},{"id":31,"title":"Cogumelos","description":"Um cozinheiro nesta aldeia precisa de um ingrediente especial para fazer sua obra-prima culinária. Se você puder fornecer-lhe alguns cogumelos do pântano, ele retribuirá ensinando-lhe uma habilidade especial.","requirement":"Viaje para o espaço de pântano mais próximo e retorne a esta aldeia. Você pode se mover a distância ao longo de vários turnos.","reward":"Ganhe a carta de ação avançada que estiver mais abaixo na oferta de ação avançada.","category":"Incomum"},{"id":32,"title":"Cidade Mineradora","description":"Esta é uma cidade mineradora. Há especialistas aqui que conhecem uma veia de cristal frutífera em uma mina de cristal próxima. Você pode contratá-los, mas isso vai custar...","requirement":"Jogue imediatamente 5 influências, depois (durante um turno posterior) viaje para a Mina de Cristal mais próxima.","reward":"1 Fama. Em vez de coletar 1 cristal no final do turno, colete 3 daquela cor.","category":"Incomum"},{"id":33,"title":"A Porta dos Fundos","description":"Um ladrão na aldeia lhe diz que conhece uma entrada secreta para o castelo mais próximo. Em troca de um pequeno pagamento, ele o guiará até lá para que você possa tomar o castelo de surpresa.","requirement":"Jogue imediatamente 3 influências. Depois (durante um turno posterior), viaje para o castelo mais próximo e ataque-o. Nessa batalha, pule a fase de bloqueio e atribuição de dano.","reward":"1 Reputação.","category":"Incomum"},{"id":34,"title":"Aprendiz","description":"Há um adepto mágico nesta aldeia. Os moradores estão muito nervosos com ele, parece que ele frequentemente apronta travessuras. Eles ficariam gratos se você o aceitasse como seu aprendiz.","requirement":"Durante um turno, enquanto estiver nesta aldeia, lance um feitiço.","reward":"1 Reputação. Nesta aldeia, durante o restante do Dia/Noite, você pode recrutar qualquer unidade que normalmente seria recrutada de uma torre de magos ou um monastério de graça.","category":"Incomum"},{"id":35,"title":"Escriba","description":"Há uma historiadora vivendo nesta aldeia. Ela insiste para que você fique para que ela possa escrever uma biografia sobre sua pessoa heroica. Você está lisonjeado, mas não tem certeza se esta é a melhor maneira de passar seu tempo aqui.","requirement":"Você pode completar automaticamente esta missão no final de um turno em que não se moveu desta aldeia.","reward":"1 reputação para cada turno em que você não se moveu desta aldeia.","category":"Incomum"},{"id":36,"title":"Hospital","description":"Há um hospital com excelentes médicos nesta aldeia. Considerando o estado do seu grupo, pode valer a pena fazer uso desses serviços.","requirement":"Durante um turno, jogue 6 influências.","reward":"Ganhe 6 pontos de cura.","category":"Incomum"},{"id":37,"title":"Justa","description":"Há um campo de justa nesta cidade. Os cavaleiros adorariam que você ficasse e praticasse com eles.","requirement":"Durante um turno, jogue 6 bloqueios. 5 desses devem vir de uma carta de Determinação.","reward":"Pelo restante do jogo, suas cartas de \"Determinação\" dão 6 bloqueios em vez de 5.","category":"Incomum"},{"id":38,"title":"Necromante","description":"A aldeia tem uma presença estranha e profana. A própria aldeia foi transformada em uma cidade fantasma e o grande salão agora é a residência de um necromante. O vilão pode ressuscitar os mortos para lutar por ele!","requirement":"Pegue o último token de inimigo derrotado e trate-o como um token de inimigo morto-vivo (veja as regras sobre inimigos mortos-vivos acima). Derrote-o imediatamente. Aplicam-se as regras noturnas.","reward":"Role um dado de mana e colete um cristal dessa cor (Preto = 1 Fama em vez disso, Dourado = qualquer cor).","category":"Incomum"},{"id":39,"title":"Uma Ótima Noite de Sono","description":"A única pousada nesta aldeia se chama \"Hotel\" e afirma ter quartos limpos e agradáveis, além de uma comida muito boa. Isso parece caro para você, e com certeza é... A contragosto, você vai dormir em lençóis de cetim. No entanto, na manhã seguinte você acorda completamente relaxado, pronto para um dia de aventuras. Você sempre lembrará deste lugar com carinho.","requirement":"Jogue imediatamente 3 influências.","reward":"No início do seu próximo turno, procure em seu baralho de compra qualquer uma carta. Pegue essa carta em sua mão e embaralhe seu baralho de compra.","category":"Incomum"},{"id":40,"title":"Mapa do Tesouro","description":"Uma figura suspeita se aproxima enquanto você está entrando na aldeia. Ele segura um pedaço de pergaminho na mão e diz que por um preço irrisório, ele venderá seu mapa do tesouro. Você não está convencido de que esse personagem é totalmente honesto, na verdade, suspeita do contrário. Mas quem sabe? Pode ser um mapa genuíno.","requirement":"Pague imediatamente 1 cristal de mana de qualquer cor.","reward":"Na próxima vez que você estiver em um espaço com um token de ruína antiga, você pode sacar um novo token de ruína para substituí-lo. Você só pode fazer isso uma vez.","category":"Incomum"},{"id":41,"title":"Concurso de Tiro com Arco","description":"Esta aldeia hospeda concursos de tiro com arco recorrentes. Os vencedores recebem prêmios valiosos. Naturalmente, você quer participar.","requirement":"Jogue 5 ataques à distância nesta aldeia durante um turno.","reward":"Ganhe 1 artefato.","category":"Incomum"},{"id":42,"title":"Tunelador Anão","description":"Você encontra um anão viajante que lhe conta tudo sobre os reinos anões sob as montanhas. Você pode persuadi-lo a se juntar ao seu grupo, para que você possa aprender os segredos desses reinos escondidos.","requirement":"Durante um turno, jogue 6 influências. Você deve ter um token de comando disponível para fazer isso.","reward":"Pegue a carta do topo do baralho de unidades regulares. Coloque essa carta virada para baixo abaixo do seu token de comando disponível para representar o anão em seu grupo. O anão funciona como uma unidade regular de nível I com armadura 1. O anão tem uma habilidade: Pode ativá-lo para se mover através de espaços montanhosos por 3 movimentos.","category":"Incomum"},{"id":43,"title":"Altar Místico","description":"Logo fora da cidade há um altar antigo com uma inscrição estranha: \"Um verdadeiro herói, conhecedor dos caminhos do mundo, herdará o poder arcano deste altar.\"","requirement":"Durante um turno, revele três cartas de ação avançada da sua mão.","reward":"Ganhe qualquer feitiço da oferta de feitiços.","category":"Incomum"},{"id":44,"title":"Mulher Sábia","description":"A mulher sábia desta cidade é velha e está morrendo. Apenas um usuário de magia pode aceitar o conhecimento que ela coletou durante sua vida. Sua chegada aqui é oportuna. Com um pouco de esforço, você pode persuadir a mulher sábia a compartilhar seu conhecimento com você.","requirement":"Jogue imediatamente 3 influências.","reward":"Ganhe uma carta de ação avançada da oferta.","category":"Incomum"},{"id":45,"title":"Celebração do Equinócio","description":"Esta aldeia está prestes a celebrar um grande festival de equinócio. Haverá um banquete maravilhoso e você é bem- vindo a participar. No entanto, ainda faltam alguns suprimentos para que a celebração seja realmente perfeita. O ancião da aldeia pede que você os consiga. Se você se apressar, poderá voltar a tempo. Seus seguidores também apreciariam a oportunidade de participar das festividades. Sem dúvida, suas mentes logo estarão preocupadas novamente.","requirement":"Durante o próximo turno, viaje por 3 espaços que são adjacentes a esta cidade e depois volte para o espaço da cidade.","reward":"Após a próxima batalha em que você usar uma ou mais unidades, prepare uma unidade.","category":"Incomum"},{"id":46,"title":"Armas Flamejantes","description":"Você encontra um elementalista que se oferece para imbuir as armas de uma de suas unidades recrutadas. \"Suas espadas e lanças arderão com brasas elementais!\" - Ele proclama.","requirement":"Pague um cristal de mana vermelho nesta aldeia durante um turno.","reward":"Escolha uma unidade. Na próxima batalha em que essa unidade for ativada, ela ganha ataque de fogo se anteriormente tinha ataque físico.","category":"Incomum"},{"id":47,"title":"Mercenários","description":"Há uma unidade de soldados nesta aldeia. O senhor deles foi morto em batalha e eles foram forçados a fugir. Eles seguirão um novo mestre, mas apenas um que seja forte. Você deve provar seu valor em batalha contra eles antes que aceitem segui-lo.","requirement":"Imediatamente saque um token de inimigo cinza aleatório. Derrote-o. Ele não é fortificado por padrão.","reward":"Procure no baralho de unidades por uma unidade correspondente à que você derrotou. Recrute essa unidade de graça.","category":"Incomum"},{"id":48,"title":"Cemitério dos Condenados","description":"Você deixa esta aldeia e passa por um cemitério escuro e assustador. Antes que perceba, três esqueletos se levantam de seus túmulos e empunham as armas com as quais foram enterrados. Seu sangue congela ao olhar para aquelas órbitas vazias.","requirement":"Imediatamente saque três tokens de inimigo orc aleatórios e trate-os como inimigos mortos-vivos (veja as regras acima sobre inimigos mortos-vivos). Derrote esses inimigos.","reward":"1 Reputação. 1 Fama.","category":"Incomum"},{"id":49,"title":"Senhorio","description":"O rei desta terra está disposto a elevar um cavaleiro digno a senhorio. Se você conseguir persuadí-lo, ele pode escolher você.","requirement":"Durante um turno, jogue 5 influências. 4 destas devem vir de uma carta \"Promessa\".","reward":"Pelo restante do jogo, suas cartas de \"Promessa\" concedem 5 influências em vez de 4.","category":"Incomum"},{"id":50,"title":"Rota de Comércio","description":"Uma caravana está partindo para a aldeia mais próxima e está disposta a levá-lo junto, se você prometer defendê-los de qualquer atacante ao longo do caminho.","requirement":"Durante um turno, role um dado de mana, (Vermelho ou Azul = Orc, Verde ou Branco = Monstro, Dourado ou Preto = Sem ataque). Retire um token de inimigo aleatório desse tipo e derrote-o.","reward":"Mova-se para a aldeia mais próxima gratuitamente. Não ganhe nenhuma Reputação pelos Orcs que você derrotou durante esta missão, eles não são inimigos irascíveis.","category":"Incomum"},{"id":51,"title":"Jardim Encantado","description":"Você dá uma volta errada e se perde entre as vielas da aldeia. Quando percebe, está no meio de um lindo jardim. Você fica um tempo e respira o ar puro. Você percebe que há algo de mágico neste lugar. Se você liberar um pouco de seu poder aqui, pode absorver um pouco dessa botânica mística.","requirement":"Durante um turno, pague um mana verde nesta aldeia.","reward":"Na próxima vez que você conjurar um feitiço, você pode lançar o efeito mais fraco daquele feitiço gratuitamente, ou o efeito mais forte por apenas um mana preto.","category":"Incomum"},{"id":52,"title":"Moinho de Vento Quebrado","description":"Um moinho de vento enorme fica nos arredores da cidade. Ele quebrou recentemente e a maioria dos aldeões aptos está lutando em uma guerra. Os anciãos da aldeia ficariam muito agradecidos se você pudesse usar sua magia para consertá- lo.","requirement":"Durante um turno, conjure um feitiço azul ou branco nesta aldeia.","reward":"1 Reputação. Até o final do jogo, os Camponeses e Lenhadores custam 2 influências a menos para recrutar (mínimo de 0).","category":"Incomum"},{"id":53,"title":"Orbe do Terror","description":"Coisas terríveis têm acontecido nesta aldeia. À meia-noite, todas as noites, um estranho orbe flutua para dentro da aldeia e provoca loucura nas pessoas que se aproximam dele. Os aldeões imploram para você destruir essa coisa terrível.","requirement":"Durante um turno, jogue 2 ataques de fogo frio.","reward":"Ganhe 2 cristais de mana de qualquer cor. 1 reputação.","category":"Incomum"},{"id":54,"title":"Orcs para Contratar","description":"Recentemente, orcs vieram para esta aldeia em busca de trabalho. Os cientistas locais descrevem esse tipo de orcs como incomumente dóceis. Você tenta se comunicar com essas bestas, mas parece que nenhum orc é tão dócil que sua natureza selvagem seja completamente suprimida. Esses orcs lutarão por você, mas somente depois de você ter provado sua força.","requirement":"Durante um turno, retire um token de inimigo orc aleatório e cause exatamente 1 ponto de dano a menos do que você precisaria para matá-lo. Se você falhar, pode tentar novamente.","reward":"Você pode recrutar o token de inimigo orc (veja as regras sobre recrutar tokens acima).","category":"Incomum"},{"id":55,"title":"Pedra do Conhecimento","description":"No taverna, você ouve falar de uma pedra em pé em um campo não muito longe daqui. Dizem que está cheia de magia. \"Você faria bem em ir lá e meditar em sua presença\", diz a mulher sábia local.","requirement":"Viaje para o espaço de planície mais próximo. Enquanto estiver neste espaço, descarte o restante das cartas em sua mão.","reward":"Ganhe a carta de ação avançada mais abaixo na oferta de ações avançadas.","category":"Incomum"},{"id":56,"title":"Guia através da Desolação","description":"Ao tomar sua ceia à noite na taverna, um viajante desgastado entra. Seu casaco está empoeirado e ele parece ter percorrido as terras por cem anos. O taberneiro diz que ele é um ranger experiente e muitas vezes serviu como guia para exploradores, por um preço, é claro.","requirement":"Jogue imediatamente 2 influências e pague um cristal de mana de qualquer cor.","reward":"2 Fama. O próximo deserto, terra devastada ou pântano que você atravessar terá o custo de movimento reduzido em 4 (mínimo de 0).","category":"Incomum"},{"id":57,"title":"Mago Faminto","description":"Há um mago vivendo nesta cidade. Você adoraria aprender um pouco de sua magia, mas ele se recusa a lhe dizer qualquer coisa a menos que você traga seu tipo favorito de comida, atum.","requirement":"Viaje para um espaço adjacente ao espaço de lago mais próximo e jogue 2 ataques à distância. Em seguida, retorne a esta aldeia.","reward":"Ganhe 1 feitiço.","category":"Incomum"},{"id":58,"title":"Templo da Meditação","description":"Há um tranquilo templo nesta aldeia. Os monges aqui praticam uma forma de meditação que é quase como um transe. Eles dizem que um praticante devoto pode desbloquear talentos escondidos dentro de si mesmo. Você concorda curiosamente em tentar isso e passa algum tempo aqui.","requirement":"Descarte 3 cartas. No final deste turno, compre como se o limite de cartas em sua mão fosse 2 a menos.","reward":"Ganhe uma ficha de Poder (pegando as duas fichas do topo de sua pilha de fichas de Poder, mas não coloque a outra ficha na oferta de fichas de Poder). Em seguida, pegue uma das fichas (sua ou de outro jogador) da oferta comum de fichas de Poder, coloque essa ficha e a que você não selecionou de volta em sua pilha de fichas de Poder aleatoriamene.","category":"Incomum"},{"id":59,"title":"Arco-Íris","description":"Você avista um arco-íris a caminho da aldeia. Você menciona isso ao dono do bar. \"Arco-íris sempre trazem boa sorte!\" ele exclama.","requirement":"Você pode completar automaticamente esta missão.","reward":"Na próxima vez que você sacar aleatoriamente um token de inimigo (ou virá-lo para cima), você pode substituí-lo por um token de inimigo aleatório da mesma cor.","category":"Incomum"},{"id":60,"title":"Comida Envenenada","description":"Depois do seu jantar, você se sente mal. Você se retira para o seu quarto para a noite e se deita na sua cama. \"Deve ser veneno\", você pensa consigo mesmo, e agora você lembra que havia um preço por sua cabeça, morto ao invés de vivo. Você vai ter que se recompor para superar essa.","requirement":"Jogue imediatamente um total de 5 bloqueios. O bloqueio de fogo/frio é duplicado nesse sentido. Se você falhar, ganhe 3 ferimentos.","reward":"5 Fama.","category":"Incomum"},{"id":61,"title":"Arquearia","description":"Há um campo de arqueiria nesta cidade. Você pode ficar um tempo e praticar.","requirement":"Durante um turno, jogue 4 ataques à distância. 3 desses devem vir de uma carta \"Agilidade\". Special Reward: Pelo restante do jogo, suas cartas \"Agilidade\" dão 4 ataques à distância em vez de 3.","reward":"","category":"Rara"},{"id":62,"title":"Torre de Vigia","description":"Esta aldeia tem uma torre alta de onde se pode ver terras distantes. A torre é muito alta, será necessário algum tempo para subir todos os degraus.","requirement":"Jogue 5 Movimento nesta aldeia durante um turno.","reward":"Olhe até dois tiles de mapa não revelados.","category":"Rara"},{"id":63,"title":"Incendiário","description":"Você acorda no meio da noite, sua tenda está pegando fogo! Você sai rapidamente da cama e agarra um sujeito com uma tocha. Você está furioso e suas queimaduras ardem. Você ruge: \"Me dê um motivo para não te matar agora mesmo!\". O incendiário se contorce e diz que lhe ensinará um feitiço que faz sua arma pegar fogo.","requirement":"Imediatamente tome 1 ferimento em sua mão e 1 em sua pilha de descarte.","reward":"Pelo restante do jogo, você ganha a habilidade de pagar 2 manas vermelhas para transformar todos os seus ataques físicos (realizados por suas cartas e habilidades) em ataques de fogo.","category":"Rara"},{"id":64,"title":"O Olho Que Tudo Vê","description":"Um conjurador que vive nesta vila possui um artefato mágico poderoso, o Olho Que Tudo Vê. Com o artefato, você pode ver qualquer coisa! Ele exige um preço exorbitante para deixá-lo usar.","requirement":"Durante um turno, pague 3 cristais de mana ou saque um token de inimigo branco aleatório e derrote-o. Falhar em derrotar o token significa falhar na missão.","reward":"Revele todos os tokens virados para baixo no tabuleiro do jogo e olhe as mãos dos seus oponentes.","category":"Rara"},{"id":65,"title":"Rainha do Gelo","description":"Você chegou a uma terra governada por uma poderosa conjuradora, chamada \"Rainha do Gelo\". Quando você entra no salão dela, ela oferece imbuir sua arma com a magia dela em troca de algo trivial, um beijo. Você fica desconfiado, mas pede para ela imbuir sua arma, e depois ela terá seu beijo. Ela agita sua varinha e sua arma brilha levemente azul. Surpreso, você se inclina para um beijo e lábios frios tocam os seus. Mas algo não está certo. Você percebe que ela está absorvendo seu poder!","requirement":"Nenhum (você deve decidir imediatamente se deseja completar esta missão ou falhar nela). Pelo restante do Dia/Noite, seu limite de mão é reduzido em dois.","reward":"Pelo restante do Dia/Noite, todos os seus ataques físicos são ataques de frio.","category":"Rara"},{"id":66,"title":"O Homem Interno","description":"Nesta vila, você encontra um homem que, devido à sua profissão, pode se mover livremente dentro e fora das cidades. Por um preço, ele o ajudará a conquistar uma, informando como ela será defendida.","requirement":"Durante um turno, pague 2 cristais de mana ou descarte um artefato da sua mão.","reward":"Durante o seu próximo assalto cooperativo à cidade, você pode escolher exatamente qual token de inimigo cada jogador enfrentará.","category":"Rara"},{"id":67,"title":"Vila das Bestas","description":"Você sente um calafrio ao entrar nesta vila. Parece ser habitada por gárgulas, medusas, minotauros e lobisomens! Você suprime seu medo e percebe que esses monstros estão agindo como aldeões e, na verdade, falando a língua comum. Descobre-se que um conjurador maligno amaldiçoou esta vila, transformando os habitantes em monstros. Outro herói passou por aqui há algum tempo e foi recrutado para capturar o conjurador e forçá-lo a desfazer seu feitiço maligno. Infelizmente, o herói matou o conjurador com uma grande espada, e assim a transformação se tornou permanente. \"Não é tão ruim quanto parece\", diz um jovem minotauro. \"Estou acostumado agora, e na verdade mantém os bandidos afastados.\" Você se sente bastante desconfortável ao pagar por um quarto na pousada, que é de propriedade de um gárgula particularmente sinistro.","requirement":"Você pode completar esta missão automaticamente. Se o fizer, não poderá recrutar normalmente nesta cidade.","reward":"Durante um turno, saque 1 token de inimigo monstro (marrom) aleatório. Você pode recrutar esse token por um custo de influência igual ao dobro do valor de fama desse token (veja as regras acima sobre recrutamento de tokens de inimigos). Aplique seu bônus de reputação ao custo de influência.","category":"Rara"},{"id":68,"title":"Redemoinho","description":"Você aluga um pequeno barco para atravessar um lago. Durante a travessia, seu barco é sugado por um redemoinho! Em um turbilhão de água, bolhas e partes do barco, você usa sua magia para evitar que seu grupo se afogue. Quando tudo termina, você percebe que está deitado em uma praia, parece que você viajou pelo redemoinho para uma terra distante.","requirement":"Durante um turno, viaje para um espaço adjacente ao lago mais próximo. Pague uma mana azul.","reward":"Mova seu personagem para qualquer espaço seguro adjacente a qualquer outro espaço de lago.","category":"Rara"},{"id":69,"title":"Escola de Guerra","description":"Um grande edifício de tijolos está no centro da cidade. A escola de guerra foi fundada por um capitão rico de tempos antigos. A escola agora está aceitando novos alunos. Você considera ficar um tempo e praticar suas habilidades de combate.","requirement":"Durante um turno, jogue 6 pontos de ataque. 5 desses pontos de ataque devem vir de um cartão \"Fúria\".","reward":"Pelo resto do jogo, seus cartões \"Fúria\" causam 6 pontos de ataque em vez de 5.","category":"Rara"},{"id":70,"title":"Oficina Élfica","description":"Há uma grande casa na floresta cheia de elfos. Eles estão trabalhando dia e noite para criar brinquedos para todas as crianças da terra. O mestre da oficina quer que você participe de uma troca de presentes; um evento no espírito de bondade, dar e receber. Você gosta da parte de receber, mas não tem tanta certeza sobre a parte de dar...","requirement":"Imediatamente pegue um cartão de ação avançada ou feitiço da sua mão e embaralhe-o no deck de oferta apropriado.","reward":"Ganhe o cartão de ação avançada do topo ou o cartão de feitiço do topo (à sua escolha).","category":"Rara"},{"id":71,"title":"Forja Anã","description":"Você ouve um martelar alto nos arredores da vila. Parece que alguns anões se estabeleceram nesta vila e são excelentes ferreiros. Você pergunta se eles podem usar sua metalurgia mágica para fabricar um item para você. Os anões concordam, mas isso vai lhe custar caro. Você deveria ter suspeitado que a ganância desses anões esvaziaria seus bolsos.","requirement":"Durante um turno, pague 1 cristal de mana de cada cor básica.","reward":"Ganhe 1 artefato.","category":"Rara"},{"id":72,"title":"Celebração do Solstício","description":"Você chega a esta vila bem a tempo para a celebração do solstício. Os aldeões estão dispostos a deixar você e seus seguidores participarem. Tudo o que eles pedem em troca é que você use um pouco de seu poder para \"aprimorar\" um pouco as festividades. Seus seguidores também apreciariam essa oportunidade para descansar um pouco. Sem dúvida, sua força total será necessária em breve.","requirement":"Imediatamente pague 2 mana de qualquer cor. Não se mova deste local durante o próximo turno.","reward":"Após a próxima batalha na qual você utilizou uma ou mais unidades, prepare uma unidade.","category":"Rara"},{"id":73,"title":"Observatório","description":"Você entra no maravilhoso observatório. O velho astrônomo fica feliz em ver companhia e convida você para observar as estrelas através do poderoso telescópio. Ela diz: \"Se você tiver um sextante, pode usar as estrelas para navegar eficazmente à noite\". Meio embaraçado, você admite que não tem um sextante. O astrônomo está disposto a trocar o dele, se você tiver algo de valor para trocar.","requirement":"Durante um turno, devolva um artefato da sua mão (ou de uma de suas unidades) para o baralho de artefatos.","reward":"Pelo resto do jogo, o custo de movimento de todos os terrenos é reduzido em um (mínimo de 0) durante a noite.","category":"Rara"},{"id":74,"title":"Espelho Mágico","description":"Você chega a um pequeno santuário, onde há uma fada. Ela diz que, por um preço, você pode olhar no espelho mágico na parede. O espelho mostrará o que teria acontecido se você tivesse tomado outros caminhos, feito outras decisões.","requirement":"Durante um turno, pague 2 mana branca nesta vila.","reward":"Pegue uma de suas Fichas de Poder da oferta comum de Fichas de Poder e embaralhe-a na sua pilha de Fichas de Poder.","category":"Rara"},{"id":75,"title":"Biblioteca Assombrada","description":"“O que é aquilo na colina?” Você pergunta ao policial da vila. “Ah, ninguém vai mais à biblioteca. Desde que os dois bibliotecários morreram, aquele lugar está assombrado. É uma pena, eu costumava ir lá quando criança, havia tantos livros! Um verdadeiro tesouro perdido.”","requirement":"Durante um turno, saque 2 tokens de inimigos roxos aleatórios para representar fantasmas. Os fantasmas têm os valores de ataque e a armadura dos tokens sacados. Falhar em derrotar os fantasmas significa falhar na missão.","reward":"Você não ganha nenhuma fama por derrotar os fantasmas. Compre 5 cartas do topo do baralho de Ações Avançadas, ganhe uma dessas cartas. Coloque o restante de volta na ordem original.","category":"Rara"},{"id":76,"title":"Monstros da Lealdade","description":"Enquanto acampa perto desta vila, você é subitamente atacado por monstros! O líder é particularmente temível. Enquanto luta com ele, os outros monstros parecem estar observando você atentamente. Finalmente, você derruba a besta e ela parece estar se rendendo. Misericordiosamente, você a deixa viver, e antes que perceba, ela parece estar jurando lealdade a você.","requirement":"Durante um turno, saque um token de inimigo monstro aleatório (marrom) e cause exatamente 1 dano a menos do que o necessário para matá-lo. Se você falhar, pode tentar novamente.","reward":"Você pode recrutar o token de inimigo monstro (veja as regras sobre recrutamento de tokens acima).","category":"Rara"},{"id":77,"title":"Cachoeira","description":"Esta vila foi construída perto de uma linda cachoeira. Há rumores de que uma bela elfa vive lá. Quando você se aproxima da cachoeira, vê uma bela elfa tomando banho de forma idílica. Ela se vira para você e diz que imbuirá um de seus itens com força mágica. Claro, ela quer algo em troca.","requirement":"Durante um turno, descarte uma carta de artefato ou feitiço da sua mão.","reward":"Na próxima vez que você usar o efeito mais poderoso de uma carta de artefato, poderá descartar esse artefato no seu monte de descarte em vez de destruí-lo.","category":"Rara"},{"id":78,"title":"Casamento","description":"Um lindo casamento está sendo preparado nesta vila, e um cavalheiro cordialmente pergunta se você deseja participar. \"Por que não?\" você se pergunta, já que precisa descansar aqui por um tempo de qualquer maneira. As decorações são as mais refinadas. As flores são divinas. O banquete será supremo, e você pode ver claramente que o noivo/a noiva é muito belo/a enquanto está ao lado do altar. \"Mas com quem ele/ela está se casando?\" você pergunta a um aldeão próximo. O aldeão ri e o conduz até o altar. Ironicamente, parece que você vai se casar hoje.","requirement":"Durante um turno, complete esta missão removendo um dos seus tokens de comando disponíveis do jogo completamente.","reward":"Uma vez por Dia/Noite, você pode usar um dado extra da fonte.","category":"Rara"},{"id":79,"title":"Vampiro Mendigo","description":"Ao passar pela vila, você vê um mendigo na rua com uma pequena placa ao lado dele dizendo \"Pago pelo seu sangue.\" Você pergunta ao mendigo com o que ele pagaria. O mendigo diz que é um vampiro e usará suas artes sombrias para lhe dar um cristal mágico muito raro em troca de um pouco do seu sangue. Com sangue suficiente, ele será forte o suficiente para retornar à sua cripta.","requirement":"Imediatamente receba uma ferida na sua mão e uma no seu monte de descarte.","reward":"Ganhe 1 cristal de mana preta que você pode guardar até usá-la ou até o fim do jogo.","category":"Rara"},{"id":80,"title":"Vulcão","description":"Esta vila está diretamente na direção do vento de uma montanha vulcânica que está prestes a entrar em erupção! A fumaça e a poeira que seguirão a erupção certamente erradicarão a vila. A sábia da vila implora que você viaje até o vulcão e use sua magia para resfriá-lo.","requirement":"Durante um turno, viaje para um espaço adjacente à montanha mais próxima e jogue 5 de bloqueio de gelo lá.","reward":"2 de Reputação. 6 de Fama.","category":"Ultra Rara"},{"id":81,"title":"Deus da Terra","description":"Terremotos e rupturas são comuns nesta terra. Nesta vila, diz-se que o deus da terra está zangado e causando as calamidades. Você busca esse deus, um ser enorme, moldado como uma montanha. Você gentilmente pede que ele se acalme. Ele concorda em ficar quieto por mil anos, depois de rasgar a terra mais uma vez. Ele pergunta onde a terra deve tremer.","requirement":"Durante um turno, pague 1 mana verde ou branca e 5 de influência.","reward":"Escolha qualquer peça de mapa revelada e gire-a da maneira que desejar.","category":"Ultra Rara"},{"id":82,"title":"Agente de Recrutamento","description":"Em suas viagens, você encontra um agente de recrutamento. Ele viaja para encontrar magos, guerreiros e artesãos talentosos para o benefício de empregadores ricos na cidade. Você pergunta se há pessoas específicas que ele pode persuadir a se inscreverem para recrutamento.","requirement":"Imediatamente pague 1 cristal de mana de qualquer cor.","reward":"No início do próximo Dia/Noite, você examina o deck de unidades regulares e de elite e escolhe exatamente quais unidades entrarão na oferta de unidades. Você ainda precisa escolher o número necessário de unidades de elite.","category":"Ultra Rara"},{"id":83,"title":"Portal Mágico","description":"Em um campo fora da vila fica um arco vazio. Os locais contam histórias sobre este \"Portal Mágico\". Diz-se que seus ancestrais usaram o portal para fazer comércio com um povo de uma terra distante, mas um feiticeiro malévolo roubou a fonte mágica do portal. Se você conseguir substituir a fonte, poderá restaurar o poder do portal.","requirement":"Pague um mana azul e um mana verde nesta vila durante um turno.","reward":"A partir de agora, trate o espaço da vila como adjacente ao portal inicial do mapa para todos os jogadores e propósitos.","category":"Ultra Rara"},{"id":84,"title":"Fonte de Sangue","description":"No centro da praça da cidade você encontra uma estranha fonte. O chão ao redor está espalhado com ossos. Dizem os rumores que qualquer um que faça um sacrifício de seu próprio sangue para esta fonte será recompensado por um demônio do submundo. Mas cuidado! Muitos que fizeram isso perderam sangue muito, muito rápido e pereceram ao lado da fonte.","requirement":"Imediatamente tome uma ferida e role um dado de mana. Se você rolar uma cor diferente de vermelho, ganhe um cristal dessa cor (preto = nenhum cristal, dourado = qualquer cor). Você deve continuar a tomar feridas e rolar até rolar vermelho ou ficar inconsciente.","reward":"Mantenha os cristais que você ganhou.","category":"Ultra Rara"},{"id":85,"title":"Deus do Vento","description":"Um vento terrível está furiosamente cortando através de seu casaco enquanto você se dirige para a vila. Finalmente, você exclama: \"Maldito vento! Por que você está sempre soprando na direção errada?\". O vento continua imperturbável. Depois de um tempo, você percebe que o vento está sussurrando \"Para onde devo assobiar?\".","requirement":"Imediatamente pague um mana branco.","reward":"Escolha uma direção (de seis possíveis). Até o final do jogo, todo movimento nesta direção terá seu custo reduzido em 2 (mínimo de 0). Todo movimento na direção oposta terá seu custo aumentado em 2.","category":"Ultra Rara"},{"id":86,"title":"Esfinge","description":"Em suas viagens, você encontra um arqueólogo que está indo para o deserto estudar uma Esfinge. \"A Esfinge é uma porta para uma dimensão secreta, pelo menos é isso que os místicos acreditam. Eu mesmo acho que é apenas um vestígio de uma civilização de tempos antigos.\" O arqueólogo oferece levá-lo em sua jornada.","requirement":"Durante um turno; viaje para o espaço deserto mais próximo e lance o efeito mais forte de um feitiço.","reward":"2 Fama. Viaje para qualquer local seguro no mapa gratuitamente.","category":"Ultra Rara"},{"id":87,"title":"Estátua Perturbadora","description":"Há uma estátua estranha e perturbadora nesta vila. Ela retrata uma medusa realizando um ato profundo com um jovem. Os moradores tentaram derrubá-la, mas sem sucesso. Eles ficariam gratos por sua assistência no assunto. Em troca, a mulher sábia da vila lhe contará um segredo para evitar a petrificação.","requirement":"Jogue 3 Ataques de Cerco nesta vila durante um turno.","reward":"Pelo resto do jogo, você não pode ser petrificado por Medusas.","category":"Ultra Rara"},{"id":88,"title":"Dragão de Ossos","description":"\"A morte chegou a esta terra!\" um estranho profeta ruge enquanto você vagueia pela vila. \"Não respira fogo, nem arrepios gélidos, mas os tremores horripilantes da morte! Fujam! Fujam! Em suas asas, desce sobre esta terra e traz a desgraça para todos os seres vivos.\" Você ignora esses delírios de um louco claramente perturbado e segue com seu dia. No entanto, no dia seguinte, você chega a um estranho mausoléu. De dentro, você ouve um som áspero. Então, você o vê: um dragão de ossos.","requirement":"Imediatamente, pegue um token de Draconum aleatório e trate-o como um inimigo não morto (veja as regras acima sobre inimigos não mortos).","reward":"2 de reputação.","category":"Ultra Rara"},{"id":89,"title":"Ampulheta Estranha","description":"Você entra em um edifício nesta vila que pensava ser uma pousada, mas parece ser algum tipo de museu. Você fica surpreso ao descobrir que está completamente vazio. Você vaga um pouco para olhar a exposição. Há animais estranhos em exibição, bem como espadas cerimoniais e outros objetos curiosos. Um item é particularmente curioso, uma grande ampulheta. A areia está caindo para a parte inferior, e você silenciosamente se pergunta quem a virou de cabeça para baixo. Depois de observar por um tempo, você percebe que a areia está, na verdade, caindo do compartimento inferior para o superior! Você se sente hipnotizado por este item. Quando finalmente sai do museu, não consegue dizer quanto tempo ficou olhando para aquela coisa estranha. Foram alguns minutos, uma hora, talvez mais...","requirement":"Descanse uma vez nesta vila.","reward":"Se houver mais cartas no seu baralho de compra do que no seu descarte, você pode fazer um novo pilha de descarte com as cartas na sua mão e pegar todas as cartas da pilha de descarte antiga na sua mão. Se houver mais cartas na sua pilha de descarte do que no seu baralho de compra, você pode fazer um novo baralho de compra com as cartas na sua mão e pegar todas as cartas do baralho de compra antigo na sua mão.","category":"Ultra Rara"},{"id":90,"title":"Oscilação na Fonte","description":"Algo tem incomodado você há algum tempo. Parece que a magia do mundo diminuiu. Você encontra uma conjuradora nesta cidade que tem sentido a mesma coisa. Ela tem viajado por algum tempo tentando aprender um ritual para amplificar a magia ambiente do mundo. Ela acredita ter descoberto o segredo, mas precisa da ajuda de outros magos espalhados pelo território para realizar o ritual.","requirement":"Puxe um token de inimigo roxo aleatório e veja seu valor de fama. Pague imediatamente essa quantidade de mana de qualquer cor (não podem ser da mesma cor).","reward":"Pelo restante do Dia/Noite, role todos os dados de mana na fonte no final do turno de cada jogador.","category":"Ultra Rara"},{"id":91,"title":"Correios","description":"Você percebe que esta vila tem uma pequena agência dos correios. Você se lembra de um velho amigo e gostaria de enviar uma carta a ele, contando todas as coisas que aprendeu durante suas jornadas. Não demora muito para você receber uma resposta, parece que as aventuras do seu amigo são quase tão heroicas quanto as suas.","requirement":"Escolha outro jogador. Se esse jogador concordar, ambos podem procurar em seu baralho de compras e pilhas de descarte por uma carta de feitiço ou ação avançada. Coloquem essas cartas no topo das respectivas ofertas. Se essas cartas forem para a mesma oferta, a ordem não importa, contanto que estejam no topo.","reward":"Tanto você quanto o outro jogador podem ganhar uma carta de feitiço ou ação avançada (seu oponente escolhe primeiro).","category":"Ultra Rara"},{"id":92,"title":"Relógio de Sol Arcano","description":"Na cidade, você ouve a história de um antigo relógio de sol nas proximidades. Dizem que o relógio de sol tem uma conexão mágica com os deuses. Sua curiosidade é despertada e você pede direções para este instrumento divino.","requirement":"Durante um turno, viaje até a clareira mágica mais próxima e coloque as 2 primeiras cartas do seu baralho na pilha de descarte.","reward":"Vire imediatamente o tabuleiro de Dia-Noite para o outro lado sem rolar novamente qualquer mana na fonte. Isso não altera o número de turnos que este jogo dura.","category":"Ultra Rara"},{"id":93,"title":"Pedreiro","description":"Um bêbado rude esbarra em você na taverna local. Você está prestes a acertá-lo quando ele murmura algo como \"Muros da cidade... desgraçado mão-de-vaca... eles vão se arrepender...\". Depois de sóbrio, você descobre que ele é um pedreiro, outrora empregado do senhor da cidade próxima. O senhor estava construindo novos muros fortes para cercar a cidade crescente, mas ao pagar ao pedreiro os salários de um garoto de estábulo, ele o ofendeu. O pedreiro secretamente enfraqueceu a argamassa dos muros. Depois de alguma persuasão, você consegue que o pedreiro lhe diga exatamente como golpear esses muros para fazê-los desmoronar.","requirement":"Durante um turno, jogue 5 de influência.","reward":"Durante seu próximo ataque à cidade, todos os ataques de cerco que você realizar serão dobrados.","category":"Ultra Rara"},{"id":94,"title":"Culto Sombrio","description":"Esta vila é lar de um culto sombrio que realiza reuniões secretas na casa no topo da colina. O prefeito da vila quer que eles sejam expulsos, mas você está intrigado.","requirement":"Durante um turno, viaje até o espaço de colina mais próximo e jogue 4 de Ataque ou descarte 2 cartas.","reward":"Se você jogou ataque; 3 de Fama. Se você descartou 2 cartas, olhe a carta do topo do baralho de feitiços, do baralho de ações avançadas e do baralho de artefatos. Para cada carta que você olhou, ou devolva-a ao topo do baralho ou coloque-a no fundo do baralho.","category":"Ultra Rara"},{"id":95,"title":"O Dragão Leal","description":"Você está aproveitando sua estadia nesta acolhedora vila quando de repente ouve um som devastador. Um dragão sobrevoa a vila e a incendeia! Os aldeões estão clamando por sua ajuda! Você se lança em um duelo épico, você contra esta fera lendária. Depois de uma longa luta, você tem seu inimigo exatamente onde deseja: com sua arma pressionada contra sua garganta. Mas quando olha nos olhos do dragão, seu ódio é subitamente aplacado. Você detecta medo, desespero? Você se afasta silenciosamente, lentamente o dragão se levanta e foge. O ancião da vila o amaldiçoa por não matar essa besta maliciosa, chamando-o de covarde. No dia seguinte, você é expulso da vila por uma multidão enfurecida. Tristemente você se afasta, como um pária. Mas do outro lado da colina, o dragão está esperando por você. Parece que você fez muitos inimigos aqui, mas pelo menos ganhou um amigo.","requirement":"Durante um turno, saque um token de inimigo draconum aleatório (vermelho) e cause exatamente 1 dano a menos do que seria necessário para matá-lo. Se você falhar, pode tentar novamente.","reward":"Você pode recrutar o token de inimigo draconum (veja as regras sobre recrutamento de tokens acima).","category":"Ultra Rara"},{"id":96,"title":"Deus dos Mares","description":"Você chega à margem de um grande lago. Há uma névoa sobre a água, e a presença de algo místico o compele a nadar nas águas negras. Nas profundezas, você vê algo brilhando e mergulha até lá. De repente, há uma voz em sua cabeça. \"Viajante, diga-me que você também deseja ver o mundo como ele era antes, coberto de água.\"","requirement":"Durante um turno, viaje para um espaço adjacente ao espaço de água mais próximo.","reward":"Ganhe 3 cristais azuis e vire este tile do mapa de cabeça para baixo. Trate todos os 7 espaços neste tile como espaços de água a partir de agora. Todos os tokens neste tile são removidos. Adicione um tile não revelado ao deck de tiles do mapa. Mova seu personagem para qualquer espaço adjacente ao tile virado.","category":"Ultra Rara"},{"id":97,"title":"Divisão de Cristais","description":"Há um alquimista nesta cidade que desenvolveu uma técnica para dividir cristais de mana. Ele está sempre procurando por cristais nos quais possa praticar, e está disposto a tentar sua técnica nos seus gratuitamente, mas você deve se juntar ao ritual e fornecer o poder mágico.","requirement":"Durante um turno, você pode realizar o seguinte procedimento: Para cada cristal no seu inventário, pague esse cristal e um mana adicional da mesma cor, então role um dado de mana. Se você rolar uma cor diferente da cor do cristal, coloque dois tokens de mana dessa cor ao lado do seu inventário (esse mana fica indisponível para você até o final do procedimento). Continue fazendo isso até ficar sem cristais, ou mana para pagar, ou até você escolher parar.","reward":"Ganhe os cristais de mana ao lado de seu inventário.","category":"Ultra Rara"},{"id":98,"title":"Saqueador","description":"Você fica bastante bêbado uma noite na taverna e se gaba de suas aventuras. Você adora contar aquela história de como estava explorando uma ruína e um dragão apareceu. No dia seguinte, você está sofrendo de uma ressaca severa. Uma mulher esbelta se aproxima e diz que gostou da sua história. Ela se apresenta como uma saqueadora de túmulos, especializada em obter as riquezas das ruínas sem perturbar os horrores que espreitam lá. Ela vai lhe ensinar esses métodos furtivos se você puder ensiná-la algo em troca.","requirement":"Durante um turno, destrua uma carta de ação avançada da sua mão.","reward":"Na próxima vez que você entrar em uma ruína antiga, se a ruína for do tipo que possui tokens de inimigos, você pode optar por não comprar e derrotar esses tokens, mas ainda coletar a recompensa da ruína antiga. Se fizer isso, substitua esse token de ruína por outro token e não coloque um token de escudo nessa ruína.","category":"Ultra Rara"},{"id":99,"title":"O Maravilhoso Unicórnio","description":"Você chega a um adorável vilarejo nas colinas. É o lar de um maravilhoso unicórnio que galopa pela terra. Apenas um herói muito rápido e astuto será capaz de capturá-lo.","requirement":"Durante um turno, jogue 4 Movimentos e 2 Ataques à Distância nesta vila.","reward":"Pelo restante do jogo, os custos de movimento em planícies são reduzidos em 1 (mínimo 0).","category":"Ultra Rara"},{"id":100,"title":"Cripta do Senhor da Morte","description":"Há um palácio sombrio e agourento perto desta vila. Dizem que um senhor da morte reside lá. Intrigado, você viaja até lá. O senhor da morte é de fato um ser maligno, comandando legiões de mortos-vivos que ele pretende liberar sobre o mundo. Se você o derrotar, seus seguidores podem segui-lo em vez disso.","requirement":"Saque aleatoriamente um token de inimigo branco e trate-o como um inimigo morto-vivo (veja as regras sobre inimigos mortos-vivos acima). Derrote-o imediatamente. As regras da noite se aplicam.","reward":"Saque aleatoriamente um token de inimigo cinza e um marrom e trate-os como inimigos mortos- vivos. Você pode recrutar qualquer uma ou todas essas unidades gratuitamente (veja as regras sobre recrutamento de tokens acima).","category":"Ultra Rara"}];
+const limits = {'Comum':2,'Incomum':2,'Rara':2,'Ultra Rara':1};
+const DEFAULT_HEROES = ['Arythea','Tovak','Goldyx','Norowas','Krang','Wolfhawk','Braevalar'];
+const DEFAULT_VILLAGES = [
+  'Vila do Pântano',
+  'Vila da Cidade Verde',
+  'Vila das Minas Brancas',
+  'Vila da Lagoa',
+  'Vila da Torre do Deserto',
+  'Vila das Minas Verdes',
+  'Vila do Acampamento',
+  'Vila do Dédalo'
+];
+const DEFAULT_STATE = {
+  counts: {'Comum':0,'Incomum':0,'Rara':0,'Ultra Rara':0},
+  city:false,
+  history:[],
+  current:null,
+  heroes: DEFAULT_HEROES,
+  activeHeroes: [DEFAULT_HEROES[0], DEFAULT_HEROES[1]],
+  villages: DEFAULT_VILLAGES.map(name=>({name,missions:[]}))
+};
+
+// Compatibilidade com versões anteriores: se já houver uma partida salva,
+// completamos os campos novos em vez de deixar o aplicativo quebrar.
+// Cada versão de teste começa uma nova partida. Isso evita que o
+// progresso salvo das versões anteriores apareça como se fosse uma partida nova.
+const VERSION_KEY = 'mkMissionAppVersion';
+const CURRENT_VERSION = '1.7';
+let savedState = null;
+try { savedState = JSON.parse(localStorage.getItem('mkMissionState') || 'null'); }
+catch(e) { savedState = null; }
+
+const sameVersion = localStorage.getItem(VERSION_KEY) === CURRENT_VERSION;
+if(!sameVersion){
+  savedState = null;
+  localStorage.removeItem('mkMissionState');
+  localStorage.setItem(VERSION_KEY, CURRENT_VERSION);
+}
+
+let state = {
+  ...DEFAULT_STATE,
+  ...(savedState || {}),
+  counts: {...DEFAULT_STATE.counts, ...((savedState || {}).counts || {})},
+  heroes: [...DEFAULT_HEROES],
+  villages: Array.isArray((savedState || {}).villages) ? (savedState || {}).villages : [],
+  history: Array.isArray((savedState || {}).history) ? (savedState || {}).history : []
+};
+
+function save(){localStorage.setItem('mkMissionState',JSON.stringify(state));}
+function newGame(){
+  if(!confirm('Iniciar uma nova partida? Todo o progresso desta partida será apagado.')) return;
+  state = {
+    ...DEFAULT_STATE,
+    counts:{'Comum':0,'Incomum':0,'Rara':0,'Ultra Rara':0},
+    heroes:[...DEFAULT_HEROES],
+    activeHeroes:[DEFAULT_HEROES[0],DEFAULT_HEROES[1]],
+    history:[],
+    villages:DEFAULT_VILLAGES.map(name=>({name,missions:[]})),
+    current:null,
+    city:false
+  };
+  localStorage.setItem(VERSION_KEY, CURRENT_VERSION);
+  localStorage.removeItem('mkMissionState');
+  initHeroes();
+  renderVillageSelect();
+  document.getElementById('mission').classList.remove('show');
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function render(){
+  const cats = [
+    {key:'Comum', id:'commonCount', limit:2},
+    {key:'Incomum', id:'uncommonCount', limit:2},
+    {key:'Rara', id:'rareCount', limit:2},
+    {key:'Ultra Rara', id:'ultraCount', limit:1}
+  ];
+  let total = 0;
+  cats.forEach(item => {
+    const value = Number(state.counts[item.key]) || 0;
+    state.counts[item.key] = Math.min(value, item.limit);
+    total += state.counts[item.key];
+    const el = document.getElementById(item.id);
+    if(el) el.textContent = state.counts[item.key] + '/' + item.limit;
+  });
+  const totalEl = document.getElementById('total');
+  if(totalEl) totalEl.textContent = total + '/7';
+  const cityStatus = document.getElementById('cityStatus');
+  const cityBtn = document.getElementById('cityBtn');
+  if(cityStatus) cityStatus.textContent = state.city ? 'LOCALIZADA' : 'Ainda não localizada';
+  if(cityBtn) cityBtn.textContent = state.city ? 'DESMARCAR' : 'MARCAR';
+  renderHistory();
+  renderVillageStatus();
+  renderPlayerHistory();
+  save();
+}
+function toggleCity(){state.city=!state.city;render();}
+function ensureVillage(village){
+  village = (village || '').trim();
+  if(!village) return null;
+  let v = state.villages.find(x=>x.name.toLowerCase()===village.toLowerCase());
+  if(!v){ v={name:village, missions:[]}; state.villages.push(v); renderVillageSelect(); }
+  return v;
+}
+function getHero(){ const v=document.getElementById('heroSelect').value; return v || ''; }
+function getVillage(){ return document.getElementById('villageSelect').value; }
+
+function renderVillageSelect(){
+  const select=document.getElementById('villageSelect');
+  if(!select) return;
+  const current=select.value;
+  const names=DEFAULT_VILLAGES;
+  select.innerHTML='<option value="">Selecione a vila</option>'+
+    names.map(n=>`<option value="${n}">${n}</option>`).join('');
+  if(names.includes(current)) select.value=current;
+}
+function renderVillageStatus(){const box=document.getElementById('villageStatus');const village=getVillage();if(!box)return;if(!village){box.innerHTML='Selecione uma vila para ver a disponibilidade dos heróis.';return;}const v=state.villages.find(x=>x.name.toLowerCase()===village.toLowerCase());const missions=(v&&Array.isArray(v.missions))?v.missions:[];const activeHeroes=Array.isArray(state.activeHeroes)&&state.activeHeroes.length===2 ? state.activeHeroes : state.heroes.slice(0,2);
+  box.innerHTML=activeHeroes.map(hero=>{const m=missions.find(x=>x.hero===hero);if(!m)return `<div class="hero-status"><span>⚔️ ${hero}</span><span class="hero-available">● DISPONÍVEL</span></div>`;const cls=m.status==='concluída'?'hero-done hero-blocked':'hero-blocked';const label=m.status==='concluída'?'✓ CONCLUÍDA':'✕ FALHOU';return `<div class="hero-status"><span>⚔️ ${hero}</span><span class="${cls}">${label}</span></div>`;}).join('');}
+
+function addVillage(){
+  const input=document.getElementById('newVillageInput');
+  const name=(input.value||'').trim();
+  if(!name){ alert('Digite o nome da vila.'); return; }
+  const existing=state.villages.find(v=>v.name.toLowerCase()===name.toLowerCase());
+  if(!existing) state.villages.push({name,missions:[]});
+  renderVillageSelect();
+  document.getElementById('villageSelect').value=existing ? existing.name : name;
+  input.value='';
+  updateWarning();
+  renderVillageMap();
+  save();
+}
+function heroVillageStatus(hero,village){
+  const v=state.villages.find(x=>x.name.toLowerCase()===village.toLowerCase());
+  if(!v) return null;
+  return v.missions.find(m=>m.hero===hero);
+}
+function updateWarning(){
+  const hero=getHero(), village=getVillage(), box=document.getElementById('villageWarning');
+  if(!village){ box.textContent=''; return; }
+  const old=heroVillageStatus(hero,village);
+  if(old){
+    box.textContent = `⚠️ ${hero} já ${old.status==='concluída'?'concluiu':'falhou'} uma missão em ${village}. Esse herói não pode aceitar outra missão nessa vila.`;
+  }else box.textContent='';
+  renderVillageStatus();
+}
+function generate(cat){
+  const hero=getHero(), village=getVillage();
+  if(!village){ alert('Informe a vila antes de gerar a missão.'); return; }
+  const old=heroVillageStatus(hero,village);
+  if(old){
+    alert(`${hero} já possui uma missão registrada em ${village}. Pela regra da expansão, esse herói não pode aceitar outra missão nessa vila.`);
+    updateWarning();
+    return;
+  }
+  const eligible=MISSIONS.filter(m=>m.category===cat);
+  const m=eligible[Math.floor(Math.random()*eligible.length)];
+  state.current={...m,hero,village};
+  document.getElementById('mission').classList.add('show');
+  document.getElementById('badge').textContent=m.category.toUpperCase();
+  document.getElementById('missionHeroFocus').textContent=`⚔️ ${hero}`;
+  document.getElementById('missionVillageFocus').textContent=`🏘️ ${village}`;
+  document.getElementById('missionOwner').textContent=`Missão atribuída a ${hero} em ${village}`;
+  document.getElementById('mid').textContent='#'+m.id;
+  document.getElementById('mtitle').textContent=m.title;
+  document.getElementById('mdesc').textContent=m.description;
+  document.getElementById('mreq').textContent=m.requirement || '—';
+  document.getElementById('mreward').textContent=m.reward || '—';
+  updateWarning();
+  window.scrollTo({top:document.getElementById('mission').offsetTop-8,behavior:'smooth'});
+}
+function registerMission(status){
+  if(!state.current)return;
+  const m=state.current;
+  const cat=m.category;
+  if(status === 'concluída'){
+    if(Object.prototype.hasOwnProperty.call(state.counts, cat)){
+      const limit = limits[cat];
+      state.counts[cat] = Math.min((Number(state.counts[cat]) || 0) + 1, limit);
+    }
+  }
+  let v=ensureVillage(m.village);
+  v.missions.push({
+    id:m.id,title:m.title,category:cat,hero:m.hero,status,
+    date:new Date().toLocaleString('pt-BR')
+  });
+  state.history.unshift({id:m.id,title:m.title,category:cat,status,hero:m.hero,village:m.village});
+  state.history=state.history.slice(0,30);
+  state.current=null;
+  document.getElementById('mission').classList.remove('show');
+  updateWarning();
+  render();
+}
+function declineMission(){
+  if(!state.current) return;
+  state.current=null;
+  document.getElementById('mission').classList.remove('show');
+  updateWarning();
+  render();
+}
+
+function completeMission(){
+  if(!state.current) return;
+  const category = state.current.category;
+  registerMission('concluída');
+  alert('✅ Missão concluída!\n\n' + category + ': ' + state.counts[category] + '/' + limits[category]);
+}
+function failMission(){ registerMission('falhou'); }
+function renderPlayerHistory(){
+  const card=document.getElementById('playerHistoryCard');
+  const box=document.getElementById('playerHistory');
+  if(!card||!box) return;
+  const heroes=Array.isArray(state.activeHeroes)&&state.activeHeroes.length===2
+    ? state.activeHeroes : state.heroes.slice(0,2);
+
+  const entries=[];
+  heroes.forEach(hero=>{
+    const missions=[];
+    state.villages.forEach(v=>{
+      (v.missions||[]).forEach(m=>{
+        if(m.hero===hero) missions.push({...m,village:v.name});
+      });
+    });
+    state.history.forEach(h=>{
+      if(h.hero===hero && !missions.some(m=>m.id===h.id && m.village===h.village && m.status===h.status)){
+        missions.push(h);
+      }
+    });
+    entries.push({hero,missions});
+  });
+
+  if(entries.every(e=>e.missions.length===0)){
+    box.innerHTML='<div class="small">Nenhuma missão registrada nesta partida.</div>';
+    return;
+  }
+
+  box.innerHTML=entries.map(e=>{
+    const content=e.missions.length
+      ? e.missions.map(m=>{
+          const icon=m.status==='concluída'?'✓':(m.status==='falhou'?'✕':'↩');
+          const cls=m.status==='concluída'
+            ? (m.category==='Comum'?'check-common':m.category==='Incomum'?'check-uncommon':m.category==='Rara'?'check-rare':'check-ultra')
+            : (m.status==='falhou'?'fail':'small');
+          return `<div class="player-history-item"><span class="${cls}">${icon}</span> 🏘️ ${m.village} — ${m.category} #${m.id} ${m.title}</div>`;
+        }).join('')
+      : '<div class="small">Nenhuma missão registrada.</div>';
+    return `<div class="player-history-hero">⚔️ ${e.hero}</div>${content}`;
+  }).join('');
+}
+
+function togglePlayerHistory(){
+  const card=document.getElementById('playerHistoryCard');
+  if(!card) return;
+  const opening=card.style.display==='none';
+  card.style.display=opening?'block':'none';
+  if(opening) renderPlayerHistory();
+}
+
+function renderVillageMap(){
+  const card=document.getElementById('villageMapCard'), box=document.getElementById('villageMap');
+  const villages=state.villages.filter(v=>v.missions.length);
+  if(!villages.length){ card.style.display='none'; return; }
+  card.style.display='block';
+  box.innerHTML=villages.map(v=>`
+    <div style="margin:9px 0;padding:10px;background:#17120d;border-radius:10px">
+      <strong>🏘️ ${v.name}</strong>
+      ${v.missions.map(m=>`
+        <div class="hist-item">
+          <span class="${m.status==='concluída'?'ok':'fail'}">${m.status==='concluída'?'✅':'❌'}</span>
+          <strong>${m.hero}</strong> — #${m.id} ${m.title}
+          <span class="small">(${m.category})</span>
+        </div>`).join('')}
+    </div>`).join('');
+}
+function renderHistory(){
+  const card=document.getElementById('historyCard'), box=document.getElementById('history');
+  if(!state.history.length){card.classList.remove('show');renderVillageMap();return;}
+  card.classList.add('show');
+  box.innerHTML=state.history.map(h=>{
+  const rarityClass = h.category==='Comum'?'check-common':
+                      h.category==='Incomum'?'check-uncommon':
+                      h.category==='Rara'?'check-rare':'check-ultra';
+  const icon = h.status==='concluída'
+    ? `<span class="${rarityClass}">✓</span>`
+    : `<span class="fail">✕</span>`;
+  return `<div class="hist-item">${icon} <strong>${h.hero}</strong> — #${h.id} ${h.title} <span class="small">(${h.category} • ${h.village})</span></div>`;
+}).join('');
+  renderVillageMap();
+}
+function clearHistory(){
+  if(confirm('Limpar o histórico desta partida? Isso também apagará o controle de heróis por vila.')){
+    state.history=[]; state.villages=[]; render();
+  }
+}
+function initHeroes(){
+  const p1=document.getElementById('player1Select');
+  const p2=document.getElementById('player2Select');
+  const missionHero=document.getElementById('heroSelect');
+  const saved=(Array.isArray(state.activeHeroes)&&state.activeHeroes.length===2)
+    ? state.activeHeroes : [DEFAULT_HEROES[0],DEFAULT_HEROES[1]];
+
+  if(p1 && p2){
+    const opts=DEFAULT_HEROES.map(h=>`<option value="${h}">${h}</option>`).join('');
+    p1.innerHTML=opts; p2.innerHTML=opts;
+    p1.value=saved[0];
+    p2.value=(saved[1]!==saved[0]) ? saved[1] : DEFAULT_HEROES.find(h=>h!==saved[0]);
+    p1.addEventListener('change',playersChanged);
+    p2.addEventListener('change',playersChanged);
+  }
+
+  state.activeHeroes=[p1?p1.value:saved[0],p2?p2.value:saved[1]];
+  state.heroes=[...state.activeHeroes];
+
+  if(missionHero){
+    missionHero.innerHTML=state.activeHeroes.map(h=>`<option value="${h}">${h}</option>`).join('');
+    missionHero.addEventListener('change',updateWarning);
+  }
+  renderVillageSelect();
+  renderVillageStatus();
+}
+
+function playersChanged(){
+  const p1=document.getElementById('player1Select');
+  const p2=document.getElementById('player2Select');
+  const warning=document.getElementById('playersWarning');
+  if(!p1||!p2) return;
+
+  if(p1.value===p2.value){
+    warning.textContent='⚠️ Os dois jogadores precisam escolher heróis diferentes.';
+    return;
+  }
+
+  warning.textContent='';
+  state.activeHeroes=[p1.value,p2.value];
+  state.heroes=[...state.activeHeroes];
+
+  const missionHero=document.getElementById('heroSelect');
+  if(missionHero){
+    const old=missionHero.value;
+    missionHero.innerHTML=state.activeHeroes.map(h=>`<option value="${h}">${h}</option>`).join('');
+    if(state.activeHeroes.includes(old)) missionHero.value=old;
+  }
+  updateWarning();
+  renderVillageStatus();
+  save();
+}
+initHeroes();
+render();
+</script>
+
+<script>
+// Registra o Service Worker para instalação e funcionamento offline do PWA.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(error => console.error("Falha ao registrar o Service Worker:", error));
+  });
+}
+</script>
+\n</body>
+</html>
